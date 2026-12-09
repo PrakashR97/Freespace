@@ -90,3 +90,27 @@ WHERE TABLESPACE_NAME = (
 AND MAX_BYTES > 0;
 
 
+
+
+SELECT a.table_name,
+       a.num_rows,
+       a.sample_size,
+       ROUND(NVL(b.total_bytes, 0) / 1024 / 1024, 2) AS size_mb,
+       ROUND(NVL(b.total_bytes, 0) / 1024 / 1024 / 1024, 3) AS size_gb,
+       a.last_analyzed
+FROM user_tables a
+LEFT JOIN (
+    SELECT segment_name,
+           SUM(bytes) AS total_bytes
+    FROM user_segments
+    WHERE segment_type IN (
+        'TABLE',
+        'TABLE PARTITION',
+        'TABLE SUBPARTITION'
+    )
+    GROUP BY segment_name
+) b
+ON a.table_name = b.segment_name
+ORDER BY size_mb DESC;
+
+
